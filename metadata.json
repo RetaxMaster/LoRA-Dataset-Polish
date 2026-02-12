@@ -1,0 +1,5 @@
+{
+  "name": "LoRA Dataset Prepper",
+  "description": "A powerful tool to prepare, clean, and augment LoRA training datasets using Gemini AI. Handles renaming, captioning, and missing image generation.",
+  "requestFramePermissions": []
+}
