@@ -115,6 +115,9 @@ function App() {
     }
   };
 
+  // Calculate total available images for validation
+  const totalImages = pairs.filter(p => !!p.image).length;
+
   return (
     <div className="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="max-w-6xl mx-auto">
@@ -178,14 +181,25 @@ function App() {
                         {config.generateMissingImages && (
                             <div className="ml-0 sm:ml-4 p-3 bg-white border border-slate-200 rounded-lg animate-fade-in">
                                 <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">{t('refImages', lang)}</label>
-                                <input 
-                                    type="number" 
-                                    min="1" 
-                                    max="10"
-                                    className="w-full border-b-2 border-slate-200 focus:border-brand-500 outline-none py-1 transition-colors"
-                                    value={config.referenceImageCount}
-                                    onChange={e => setConfig({...config, referenceImageCount: parseInt(e.target.value) || 1})}
-                                />
+                                <div className="flex items-center gap-2">
+                                  <input 
+                                      type="number" 
+                                      min="1" 
+                                      max={Math.max(1, totalImages)} 
+                                      className="w-full border-b-2 border-slate-200 focus:border-brand-500 outline-none py-1 transition-colors"
+                                      value={config.referenceImageCount}
+                                      onChange={e => {
+                                        let val = parseInt(e.target.value) || 1;
+                                        // Validation: Max cannot exceed total images available (if loaded), min is 1
+                                        if (totalImages > 0 && val > totalImages) val = totalImages;
+                                        if (val < 1) val = 1;
+                                        setConfig({...config, referenceImageCount: val})
+                                      }}
+                                  />
+                                  <span className="text-xs text-slate-400 whitespace-nowrap">
+                                    Max: {totalImages > 0 ? totalImages : 'N/A'}
+                                  </span>
+                                </div>
                             </div>
                         )}
 
@@ -240,6 +254,7 @@ function App() {
                 <div className="animate-fade-in">
                     <CostEstimator 
                         stats={stats} 
+                        config={config}
                         currency={currency} 
                         setCurrency={setCurrency} 
                         lang={lang} 
