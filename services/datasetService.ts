@@ -38,6 +38,19 @@ const saveBlob = (blob: Blob, filename: string) => {
     URL.revokeObjectURL(url);
 };
 
+// Helper to get MIME type from extension
+const getMimeType = (ext: string): string => {
+    switch (ext.toLowerCase()) {
+        case 'png': return 'image/png';
+        case 'jpg':
+        case 'jpeg': return 'image/jpeg';
+        case 'webp': return 'image/webp';
+        case 'txt':
+        case 'caption': return 'text/plain';
+        default: return '';
+    }
+};
+
 export const parseZip = async (file: File): Promise<DatasetPair[]> => {
   const zip = await JSZip.loadAsync(file);
   const files: DatasetFile[] = [];
@@ -48,7 +61,6 @@ export const parseZip = async (file: File): Promise<DatasetPair[]> => {
     if (entry.dir) continue;
     if (relativePath.startsWith('__MACOSX') || relativePath.includes('.DS_Store')) continue;
 
-    const blob = await entry.async('blob');
     const name = relativePath.split('/').pop() || relativePath;
     const lastDot = name.lastIndexOf('.');
     const baseName = lastDot !== -1 ? name.substring(0, lastDot) : name;
@@ -59,6 +71,11 @@ export const parseZip = async (file: File): Promise<DatasetPair[]> => {
     if (SUPPORTED_TEXT_EXT.includes(ext)) type = 'text';
 
     if (type !== 'unknown') {
+      const mimeType = getMimeType(ext);
+      const rawBlob = await entry.async('blob');
+      // Create a new blob with the correct type if it's missing or incorrect
+      const blob = mimeType ? rawBlob.slice(0, rawBlob.size, mimeType) : rawBlob;
+      
       files.push({ name, blob, type, baseName, extension: ext });
     }
   }
